@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Đêm 24 tháng 1</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+body{overflow:hidden;background:#0e1535;color:#fff6ea;font:500 14px 'Baloo 2',system-ui,sans-serif;touch-action:none}
+canvas{display:block}
+button{font:700 14px 'Baloo 2',system-ui;color:#fff6ea;background:#0e1535bb;border:2px solid #ffc978;border-radius:30px;min-width:52px;min-height:44px;padding:4px 12px}
+.ui{position:fixed}
+#clock{top:8px;right:12px;font-weight:700;text-shadow:0 2px 4px #000}
+#chat{top:54px;left:max(10px,env(safe-area-inset-left));width:38vw;max-height:42vh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;pointer-events:none}
+#chat p{background:#0e1535cc;border-radius:12px;padding:4px 10px}
+#chat b{color:#ff9db5}
+#tog{top:6px;left:max(10px,env(safe-area-inset-left))}
+#dot{top:50%;left:50%;width:6px;height:6px;margin:-3px;border-radius:9px;background:#fff}
+#act{left:50%;bottom:18%;transform:translateX(-50%);background:#ff9db5;color:#0e1535;display:none}
+#pad{right:max(12px,env(safe-area-inset-right));bottom:12px;display:grid;grid-template-columns:auto auto;gap:10px}
+#joy{width:100px;height:100px;margin:-50px;border-radius:99px;border:2px solid #fff8;display:none;pointer-events:none}
+#joy i{position:absolute;left:30px;top:30px;width:36px;height:36px;border-radius:99px;background:#ffc978}
+#toast{top:14%;left:50%;transform:translateX(-50%);background:#0e1535dd;padding:6px 16px;border-radius:20px;display:none}
+#start{inset:0;background:#0e1535ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:5;text-align:center}
+#start h1{font-size:34px;color:#ffc978}
+#skip{top:40px;right:12px;display:none}
+#rot{inset:0;background:#0e1535;display:none;align-items:center;justify-content:center;z-index:9;font-size:22px}
+#ff{top:40px;right:12px;display:none}
+#me{top:6px;left:calc(max(10px,env(safe-area-inset-left)) + 62px)}
+#panel{inset:0;margin:auto;width:min(380px,90vw);height:max-content;max-height:96vh;overflow:auto;display:none;flex-direction:column;gap:8px;padding:12px;background:#0e1535f5;border:2px solid #ffc978;border-radius:18px;z-index:6;text-align:center}
+#panel input{font:inherit;max-width:65%;vertical-align:middle;user-select:text;-webkit-user-select:text}
+@media(orientation:portrait){#rot{display:flex}}
+</style></head><body>
+<div class="ui" id="clock"></div><button class="ui" id="tog">💬</button><div class="ui" id="chat"></div>
+<div class="ui" id="dot"></div><button class="ui" id="act"></button><div class="ui" id="toast"></div>
+<div class="ui" id="joy"><i></i></div><button class="ui" id="skip">Bỏ qua</button>
+<div class="ui" id="pad"><button id="view">👁</button><button id="hit">👊</button><button id="run">Chạy</button><button id="jump">Nhảy</button></div>
+<button class="ui" id="ff">⏩ Tua</button><button class="ui" id="me">✏️ Vy</button><div class="ui" id="panel"></div>
+<div class="ui" id="start"><h1>Đêm 24 tháng 1</h1><p>Một món quà dành cho Khánh Vy</p><button id="go">Bắt đầu</button></div>
+<div class="ui" id="rot">Xoay ngang điện thoại nhé 📱</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),T=THREE,V=(x,y,z)=>new T.Vector3(x,y,z);
+const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(R.domElement);
+const S=new T.Scene();S.background=new T.Color(0x0e1535);S.fog=new T.Fog(0x0e1535,35,85);
+const cam=new T.PerspectiveCamera(65,1,.1,300);
+function size(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+onresize=size;size();
+const W=new T.Group();S.add(W);
+const C=[],blockers=[],doors=[];
+const M=c=>new T.MeshToonMaterial({color:c});
+function add(g,m,x,y,z,p=W){const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o}
+const box=(w,h,d,c,x,y,z,p)=>add(new T.BoxGeometry(w,h,d),M(c),x,y,z,p);
+const ball=(r,c,x,y,z,p)=>add(new T.SphereGeometry(r,18,14),M(c),x,y,z,p);
+const cyl=(a,b,h,c,x,y,z,p)=>add(new T.CylinderGeometry(a,b,h,16),M(c),x,y,z,p);
+function solid(x,z,w,d){const c={x1:x-w/2-.22,x2:x+w/2+.22,z1:z-d/2-.22,z2:z+d/2+.22};C.push(c);return c}
+function wall(x1,z1,x2,z2,col=0xf3dcc8){const w=Math.abs(x2-x1)||.16,d=Math.abs(z2-z1)||.16,x=(x1+x2)/2,z=(z1+z2)/2;blockers.push(box(w,2.7,d,col,x,1.35,z));solid(x,z,w,d)}
+function furn(w,h,d,c,x,z){box(w,h,d,c,x,h/2,z);solid(x,z,w,d)}
+function door(x,z,w,name,locked){const p=new T.Group();p.position.set(x,0,z);W.add(p);
+const m=box(w,2.2,.1,0x9a5b3c,w/2,1.1,0,p);ball(.05,0xffc978,w-.15,1.05,.1,p);ball(.05,0xffc978,w-.15,1.05,-.1,p);
+box(w,.5,.16,0xf3dcc8,x+w/2,2.45,z);blockers.push(m);
+const col=solid(x+w/2,z,w,.1),d={p,open:false};doors.push(d);
+p.userData.act={label:()=>(d.open?'Đóng ':'Mở ')+name,fn(){if(locked)return toast('Nhà kho đang khóa.');d.open=!d.open;col.off=d.open}}}
+// đất, sàn, đường
+box(90,.1,90,0x2f5d46,0,-.06,0);box(12,.04,9,0xc99a72,0,0,0);box(6,.04,4,0xa9c4cf,3,.01,-2.5);box(1.4,.03,10,0x8b8794,-1.9,0,9.4);box(90,.03,4,0x3a3d52,0,0,17);
+// tường ngoài và cửa sổ
+wall(-6,-4.5,6,-4.5);wall(-6,-4.5,-6,4.5);wall(6,-4.5,6,4.5);wall(-6,4.5,-2.5,4.5);wall(-1.3,4.5,6,4.5);
+for(const [x,z,s] of [[-4,4.5,0],[1,4.5,0],[4,4.5,0],[-4,-4.5,0],[0,-4.5,0],[-6,2,1],[6,2,1],[-6,-2.5,1],[5,-4.5,0]]){box(s?.2:1.3,.9,s?1.3:.2,0x8fd8ff,x,1.5,z);box(s?.22:.06,.9,s?.06:.22,0xffffff,x,1.5,z)}
+// vách ngăn
+for(const [a,b] of [[-6,-4],[-3,-1],[0,2.5],[3.4,4.6],[5.5,6]])wall(a,-.5,b,-.5);
+wall(-2,-4.5,-2,-.5);wall(2,-4.5,2,-.5);wall(4,-4.5,4,-.5);
+door(-2.5,4.5,1.2,'cửa chính');door(-4,-.5,1,'phòng ngủ 1');door(-1,-.5,1,'phòng ngủ 2');door(2.5,-.5,.9,'nhà vệ sinh');door(4.6,-.5,.9,'phòng tắm');
+// phòng ngủ
+for(const [x,c] of [[-5,0xff9db5],[1,0x9db8ff]]){furn(1.6,.45,2.2,0x8a5a44,x,-3.2);box(1.5,.15,1.9,c,x,.53,-3.05);box(.9,.14,.4,0xffffff,x,.56,-4);furn(.5,.5,.5,0x8a5a44,x+(x<0?1.3:-1.3),-4.1)}
+furn(.6,2,1.2,0xb57f58,-2.4,-1.8);
+// vệ sinh, tắm
+furn(.6,.4,.7,0xffffff,3,-3.8);box(.6,.6,.2,0xffffff,3,.6,-4.25);cyl(.26,.26,.05,0xdfe8ee,3,.43,-3.75);
+furn(.7,.85,.5,0xffffff,4.45,-3);box(.05,.8,.6,0xbfe9ff,4.12,1.55,-3);cyl(.03,.03,2,0xaab4c0,5.7,1,-4.2);cyl(.16,.08,.08,0xaab4c0,5.6,2,-4.1);
+// phòng khách
+furn(.9,.45,2.6,0x5f7fc4,-5.3,2);box(.25,.7,2.6,0x5f7fc4,-5.75,.75,2);furn(.8,.4,1.4,0x8a5a44,-3.8,2);
+furn(.5,.5,2,0x6b4735,.2,2);box(.1,.9,1.6,0x111522,.25,1.05,2);box(3,.02,2.6,0xe78a9a,-3.8,.03,2);
+// bếp
+furn(3,.9,.7,0x7fb8a4,3.2,4.05);box(3,.08,.75,0xf7f1e8,3.2,.94,4.05);furn(.8,1.8,.7,0xdfe6ee,5.5,3.8);
+furn(1.6,.75,1,0xb57f58,3.2,2.5);for(const x of[2.2,4.2])cyl(.22,.2,.45,0xffc978,x,.22,2.5);cyl(.2,.2,.14,0x444a5a,2.4,1.05,4.05);
+// nhà kho
+box(4,.04,4,0x77706a,11,.01,-1);wall(9,-3,13,-3,0xa5584a);wall(13,-3,13,1,0xa5584a);wall(9,1,9,-3,0xa5584a);wall(9,1,10.3,1,0xa5584a);wall(11.7,1,13,1,0xa5584a);
+door(10.3,1,1.4,'nhà kho',true);box(4.4,.25,4.4,0x5b2f35,11,2.82,-1);
+// mái nhà chính
+const rg=new T.ConeGeometry(1,1.7,4);rg.rotateY(Math.PI/4);
+const roof=add(rg,M(0xb8545f),0,3.55,0,S);roof.scale.set(9.2,1,7.1);
+// cây và hàng xóm
+for(const [x,z] of [[-10,7],[-11,-7],[8,9],[16,8],[-17,3],[5,-10],[18,-9]]){cyl(.18,.25,1.6,0x6b4735,x,.8,z);ball(1.2,0x3f8a62,x,2.3,z);ball(.8,0x4fa374,x+.6,3,z);solid(x,z,.4,.4)}
+[[-34,-10],[-34,12],[34,-12],[34,12],[-12,-35],[14,-35],[-13,30],[15,30]].forEach(([x,z],i)=>{box(8,3.2,6,[0xd9c2e8,0xf2c6a0,0xbfd8c9][i%3],x,1.6,z);const r=add(rg,M(0x57567e),x,4,z);r.scale.set(6,1,5);
+for(const s of[-1,1])for(const k of[-2,2])add(new T.BoxGeometry(1,.9,.05),new T.MeshBasicMaterial({color:0xffd98a}),x+k,1.7,z+s*3.03)});
+// đèn
+S.add(new T.HemisphereLight(0x9fb0ff,0x2a3522,.6));const moon=new T.DirectionalLight(0xbcd0ff,.3);moon.position.set(5,12,8);S.add(moon);
+for(const [x,z,i] of [[-3,2,.8],[3.5,2,.7],[-4,-2.5,.5],[0,-2.5,.5],[4,-2.5,.6],[-1.9,5.4,.7]]){const l=new T.PointLight(0xffc978,i,7);l.position.set(x,2.4,z);S.add(l);ball(.1,0xfff0c0,x,2.55,z).material=new T.MeshBasicMaterial({color:0xfff0c0})}
+// sao, cực quang, đom đóm
+function points(a,col,s){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));const p=new T.Points(g,new T.PointsMaterial({color:col,size:s,fog:false}));S.add(p);return p}
+let a=[];for(let i=0;i<900;i++){const u=Math.random()*6.283,h=.08+Math.random()*.9,r=Math.sqrt(1-h*h)*120;a.push(Math.cos(u)*r,h*120,Math.sin(u)*r)}points(a,0xffffff,.45);
+const au={t:{value:0}};
+add(new T.CylinderGeometry(100,100,34,90,1,true,1.6,3),new T.ShaderMaterial({uniforms:au,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+vertexShader:'uniform float t;varying vec2 u;void main(){u=uv;vec3 p=position;p.y+=sin(uv.x*18.+t*.4)*6.;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+fragmentShader:'uniform float t;varying vec2 u;void main(){float s=.6+.4*sin(u.x*90.+t+sin(u.x*23.-t)*3.);float a=smoothstep(0.,.15,u.y)*(1.-u.y)*s*sin(u.x*3.14);gl_FragColor=vec4(mix(vec3(.2,1.,.7),vec3(.7,.4,1.),u.y),a*.7);}'}),0,38,0,S);
+const fb=[];while(fb.length<210){const x=Math.random()*44-22,z=Math.random()*36-20;if(Math.abs(x)>8||z<-7||z>10)fb.push(x,.4+Math.random()*1.4,z)}
+const flies=points(fb,0xe6ff7a,.09);
+// nhân vật
+function person(h,o){const g=new T.Group(),skin=0xffdcc4,limb=(x,y,len,c,r)=>{const p=new T.Group();p.position.set(x,y,0);g.add(p);cyl(r,r*.8,len,c,0,-len/2,0,p);ball(r,c===skin?skin:0x2b2b3a,0,-len,.02,p);return p};
+g.legs=[-.09,.09].map(x=>limb(x,.72,.68,o.leg,.072));g.arms=[-.23,.23].map(x=>limb(x,1.18,.52,skin,.047));
+cyl(.14,.17,.5,o.top,0,.98,0,g);for(const x of[-.2,.2])ball(.08,o.top,x,1.16,0,g);if(o.skirt)cyl(.17,.29,.3,o.skirt,0,.68,0,g);
+ball(.2,skin,0,1.45,0,g);const hair=add(new T.SphereGeometry(.225,20,16,0,6.3,0,1.75),M(o.hair),0,1.47,-.015,g);hair.rotation.x=-.45;
+for(const x of[-.11,0,.11]){const b=ball(.085,o.hair,x,1.6,.13,g);b.scale.set(1,.7,.6)}
+if(o.long){const b=cyl(.19,.24,.55,o.hair,0,1.22,-.14,g);b.scale.z=.45}
+for(const x of[-.072,.072]){const e=ball(.036,0x3b2338,x,1.45,.184,g);e.scale.set(1,1.35,.5);ball(.011,0xffffff,x+.012,1.47,.208,g);const bl=ball(.028,0xff9a9a,x*1.7,1.39,.165,g);bl.scale.set(1,.55,.3)}
+box(.055,.012,.01,0xc0506a,0,1.36,.197,g);g.scale.setScalar(h/1.66);S.add(g);return g}
+function tag(g,text){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='700 36px sans-serif';x.textAlign='center';x.lineWidth=6;x.strokeText(text,128,44);x.fillStyle='#fff';x.fillText(text,128,44);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));s.scale.set(1.1,.28,1);s.position.y=1.92;g.add(s)}
+const vy=person(1.56,{hair:0x3a2430,top:0xfff1f5,skirt:0xff8fab,leg:0xffdcc4,long:true}),an=person(1.7,{hair:0x1d1d2b,top:0x5573c9,leg:0x34384d});tag(an,'Ansel');
+vy.position.set(-1.9,0,7.6);an.position.set(-1.9,0,9);an.rotation.y=Math.PI;
+// giao diện
+let tt;function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',2000)}
+function say(n,s){const p=document.createElement('p'),b=document.createElement('b');b.textContent=n+': ';p.append(b,s);$('chat').append(p);while($('chat').children.length>5)$('chat').firstChild.remove()}
+$('tog').onclick=()=>$('chat').hidden=!$('chat').hidden;$('chat').style.cssText='';
+const css=document.createElement('style');css.textContent='#chat[hidden]{display:none}';document.head.append(css);
+const script=[['Ansel','Thôi tôi về nha. Bà ngủ sớm đi.'],['Vy','Ừm, ông về cẩn thận đó.'],['Ansel','Biết rồi. Bai bà!'],['Vy','...Không ai nhớ mai là ngày gì hết hả ta?'],['Vy','Tới ông cũng quên luôn. Buồn ghê á.'],['Vy','Thôi kệ, vô nhà cái đã.']];
+let mode='title',gt=82800,step=-1,wait=0,yaw=Math.PI,pitch=-.15,dist=3,jy=0,vel=0,run=false,punch=0,walk=0,born=false;
+function play(){mode='play';an.visible=false;$('skip').style.display='none';toast('Đến lượt bạn: vào nhà đi nào')}
+$('go').onclick=()=>{$('start').style.display='none';mode='intro';$('skip').style.display='block';document.documentElement.requestFullscreen?.().then(()=>screen.orientation.lock?.('landscape')).catch(()=>{})};
+$('skip').onclick=play;
+$('jump').onpointerdown=()=>{if(mode==='play'&&jy===0)vel=4.3};
+$('run').onclick=()=>{run=!run;$('run').style.background=run?'#c9772f':''};
+$('hit').onpointerdown=()=>punch=.35;
+$('view').onclick=()=>dist=dist?0:3;
+let target=null;$('act').onclick=()=>target&&target.fn();
+let mv=null,lk=null;const cv=R.domElement,stick=$('joy').firstChild;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);if(e.clientX<innerWidth*.45&&!mv){mv={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};Object.assign($('joy').style,{display:'block',left:e.clientX+'px',top:e.clientY+'px'})}else lk={id:e.pointerId,x:e.clientX,y:e.clientY}};
+cv.onpointermove=e=>{if(mv&&e.pointerId===mv.id){let x=(e.clientX-mv.x)/50,y=(e.clientY-mv.y)/50,l=Math.max(1,Math.hypot(x,y));mv.dx=x/l;mv.dy=y/l;stick.style.transform=`translate(${mv.dx*36}px,${mv.dy*36}px)`}
+else if(lk&&e.pointerId===lk.id){yaw-=(e.clientX-lk.x)*.006;pitch=Math.max(-1,Math.min(.6,pitch-(e.clientY-lk.y)*.004));lk.x=e.clientX;lk.y=e.clientY}};
+cv.onpointerup=cv.onpointercancel=e=>{if(mv&&e.pointerId===mv.id){mv=null;$('joy').style.display='none';stick.style.transform=''}if(lk&&e.pointerId===lk.id)lk=null};
+const inside=(c,x,z)=>x>c.x1&&x<c.x2&&z>c.z1&&z<c.z2;
+function go(x,z){const p=vy.position;if(!C.some(c=>!c.off&&inside(c,x,z)&&!inside(c,p.x,p.z))){p.x=x;p.z=z}}
+const ray=new T.Raycaster(),clock=new T.Clock();let time=0;
+function pose(g,s){g.legs[0].rotation.x=s;g.legs[1].rotation.x=-s;g.arms[0].rotation.x=-s;g.arms[1].rotation.x=s}
+// khách mời
+let paused=false,counted=null,queue=[],nextAt=0;const guests=[],panel=$('panel');
+function showP(h){paused=true;mv=null;$('joy').style.display='none';panel.innerHTML=h;panel.style.display='flex'}
+function hideP(){paused=false;panel.style.display='none'}
+function apply(g){const d=g.info;g.children.filter(c=>c.isSprite).forEach(c=>g.remove(c));if(d.name)tag(g,d.name);g.scale.setScalar(d.h/166);
+if(d.face){const i=new Image();i.onload=()=>{if(g.mask)g.remove(g.mask);const t=new T.Texture(i);t.needsUpdate=true;
+g.children.forEach(c=>{if(c.position.z>.15&&c.position.y>1.3&&c.position.y<1.5)c.visible=false});
+g.mask=add(new T.SphereGeometry(.212,24,18,Math.PI/2-.95,1.9,.8,1.55),new T.MeshBasicMaterial({map:t,transparent:true,color:0xdddddd}),0,1.45,0,g)};i.src=d.face}}
+function setup(g,id,name,h){const d={name,h,face:null};try{Object.assign(d,JSON.parse(localStorage.getItem('c'+id)))}catch(e){}g.info=d;g.cid=id;apply(g)}
+function edit(g){const d=g.info;let face=d.face;
+showP('<b>Thông tin nhân vật</b><label>Tên <input id="en" maxlength="14" placeholder="Nhập tên"></label><label>Cao (cm) <input id="eh" type="number" min="140" max="190"></label><label>Gương mặt <input id="ef" type="file" accept="image/*"></label><button id="ok">OK</button>');
+$('en').value=d.name.startsWith('✏️')?'':d.name;$('eh').value=d.h;
+$('ef').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),s=Math.min(i.width,i.height);x.beginPath();x.ellipse(128,128,118,128,0,0,7);x.clip();x.drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,256,256);face=c.toDataURL();URL.revokeObjectURL(i.src)};i.src=URL.createObjectURL(f)};
+$('ok').onclick=()=>{d.name=$('en').value.trim()||d.name;d.h=Math.max(140,Math.min(190,+$('eh').value||d.h));d.face=face;try{localStorage.setItem('c'+g.cid,JSON.stringify(d))}catch(e){}apply(g);hideP()}}
+function askCount(){showP('<b>Bạn muốn bao nhiêu người đến dự sinh nhật?</b><label>Nam <input id="nm" type="range" min="1" max="6" value="1"> <output>1</output></label><label>Nữ <input id="nf" type="range" min="0" max="6" value="0"> <output>0</output></label><button id="ok">OK</button>');
+panel.oninput=e=>{if(e.target.type==='range')e.target.nextElementSibling.textContent=e.target.value};
+$('ok').onclick=()=>{counted={m:+$('nm').value,f:+$('nf').value};hideP()}}
+const hello=['Tới rồi nè!','Chưa trễ giờ đúng không?','Đường tối ghê, mà vui.','Nhà xinh quá trời.','Có đem bất ngờ nha.','Để bụng đói qua đây luôn.','Hên quá, kịp giờ.','Ngoài này mát ghê.','Sinh nhật mà im re vậy đó hả?','Nghe có tiệc là chạy liền.','Trời nhiều sao dữ.','Nhân vật chính đâu rồi ta?'];
+const short=g=>g.info.name.replace('✏️ ','');
+function spawn(){const n=guests.length,girl=queue.shift();let g=an;
+if(n){const col=[0x7bc6a4,0xe9a15b,0x9d7be0,0xe26d6d,0x5fa8d3,0xd9c24e][n%6];g=person(1.66,{hair:[0x2b1d1a,0x6b4226,0x1d1d2b,0x8a4a3a][n%4],top:col,leg:girl?0xffdcc4:0x34384d,skirt:girl?col:0,long:girl&&n%3>0});setup(g,n,'✏️ Khách '+(n+1),girl?160:172)}
+g.visible=true;W.add(g);g.userData.act={label:()=>'✏️ Sửa '+short(g),fn:()=>edit(g)};
+g.tz=n>5?8.8:6.2;g.position.set(-6+(n%6)*1.8+(n>5?.9:0),0,16);guests.push(g)}
+function party(dt){$('ff').style.display=mode==='play'&&gt<87000&&!paused?'block':'none';
+if(counted&&!counted.on&&gt>=87000){counted.on=true;queue=Array(counted.m).fill(false).concat(Array(counted.f).fill(true));toast('Có người tới trước sân!')}
+if(paused)return;if(queue.length&&(nextAt-=dt)<=0){nextAt=3;spawn()}
+for(const g of guests){if(g.position.z>g.tz){g.position.z=Math.max(g.tz,g.position.z-dt*1.8);g.rotation.y=Math.PI;const on=g.position.z>g.tz;pose(g,on?Math.sin(time*8)*.5:0);
+if(!on){say(short(g),g===an?'Bất ngờ chưa? Tôi đâu có quên sinh nhật bà.':hello.splice(Math.random()*hello.length|0,1)[0]||'Hi cả nhà!');
+if(!queue.length&&guests.every(q=>q.position.z<=q.tz))say('Vy','Trời ơi... mọi người nhớ thiệt hả?')}}
+else g.rotation.y=Math.atan2(vy.position.x-g.position.x,vy.position.z-g.position.z)}}
+$('ff').onclick=()=>gt=gt<86400?86400:87000;
+$('me').onclick=()=>edit(vy);
+setup(vy,'vy','',156);setup(an,0,'Ansel',170);
+(function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);time+=dt;au.t.value=time;
+flies.position.y=Math.sin(time*1.3)*.15;flies.position.x=Math.sin(time*.4)*.4;flies.material.size=.08+Math.sin(time*4)*.025;
+for(const d of doors)d.p.rotation.y+=((d.open?1.6:0)-d.p.rotation.y)*dt*8;
+if(mode!=='title'){gt+=paused?0:dt*2.5;const s=Math.floor(gt)%86400;$('clock').textContent=(gt<86400?'24':'25')+'/01/2027 '+[s/3600,s/60%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':');
+if(gt>=86400&&!born){born=true;say('Vy','Mười hai giờ rồi... Chúc mừng sinh nhật tui.');askCount()}party(dt)}
+const p=vy.position;
+if(mode==='intro'){wait-=dt;if(wait<=0){step++;if(step>=script.length)play();else{say(...script[step]);wait=3}}
+if(step>=3&&an.position.z<16){an.rotation.y=0;an.position.z+=dt*1.4;pose(an,Math.sin(time*8)*.5)}
+cam.position.set(2.2,1.9,9.8);cam.lookAt(-1.9,1.1,8.2);roof.visible=true}
+else{let mx=0,mz=0;if(mode==='play'&&mv){const f=-mv.dy,r=mv.dx;mx=Math.sin(yaw)*f-Math.cos(yaw)*r;mz=Math.cos(yaw)*f+Math.sin(yaw)*r}
+const sp=run?4.2:2.2,m=Math.hypot(mx,mz);
+if(m>.05){go(p.x+mx*sp*dt,p.z);go(p.x,p.z+mz*sp*dt);vy.rotation.y=Math.atan2(mx,mz);walk+=dt*sp*4}
+if(Math.abs(p.x)>26||Math.abs(p.z)>24){toast('Xa nhà quá rồi, quay lại thôi');p.x=Math.max(-26,Math.min(26,p.x));p.z=Math.max(-24,Math.min(24,p.z))}
+vel-=12*dt;jy=Math.max(0,jy+vel*dt);if(!jy)vel=0;p.y=jy;
+pose(vy,m>.05?Math.sin(walk)*.6:0);if(punch>0){punch-=dt;vy.arms[1].rotation.x=-1.6}
+const home=Math.abs(p.x)<6&&Math.abs(p.z)<4.5;roof.visible=!home;
+if(!dist)vy.rotation.y=yaw;vy.visible=dist>0;
+const f=V(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)),eye=V(p.x,p.y+(dist?1.65:1.42),p.z);
+let d=dist;if(d){ray.set(eye,f.clone().negate());ray.far=d;const h=ray.intersectObjects(blockers)[0];if(h)d=Math.max(.3,h.distance-.15)}
+cam.position.copy(eye).addScaledVector(f,-d);cam.lookAt(eye.clone().add(f));
+ray.setFromCamera({x:0,y:0},cam);ray.far=d+2.6;let o=ray.intersectObjects(W.children,true)[0]?.object;while(o&&!o.userData.act)o=o.parent;
+target=o?o.userData.act:null;$('act').style.display=target?'block':'none';if(target)$('act').textContent=target.label()}
+R.render(S,cam)})();
+</script></body></html>
